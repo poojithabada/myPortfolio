@@ -11,43 +11,49 @@
 
 /* Title row */
 .expTitleRow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  margin-bottom: 0.5rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 0.6rem;
 }
 
 .experienceTitle {
-  font-size: 3rem;
+  grid-column: 2;
+  justify-self: center;
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  line-height: 1.15;
   color: #ff6f00;
   margin: 0;
   font-weight: 700;
 }
 
-/* "+ Add Experience" — hover-reveal button (matches Edit/Delete style) */
+/* "+ Add Experience" — hover-reveal button (exact Edit/Delete style) */
 .addExpBtn {
-  position: absolute;
-  left: calc(100% + 0.75rem);
-  top: 50%;
-  transform: translateY(-50%);
+  grid-column: 3;
+  justify-self: end;
   background: transparent;
   color: #888888;
   border: none;
+  font-family: inherit;
   font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   padding: 0;
+  margin: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
   white-space: nowrap;
+  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
 }
 
-.experienceSection:hover .addExpBtn {
+.experienceSection:hover .addExpBtn,
+.experienceSection:focus-within .addExpBtn {
   opacity: 1;
   pointer-events: auto;
 }
@@ -244,14 +250,18 @@
   background: transparent;
   color: #888888;
   border: none;
+  font-family: inherit;
   font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   padding: 0;
+  margin: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
-  transition: all 0.2s ease;
+  white-space: nowrap;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
 }
 
 .expActionBtn:hover {
@@ -405,19 +415,21 @@
   }
 
   .expTitleRow {
-    flex-wrap: wrap;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
     gap: 0.75rem;
   }
 
-  .addExpBtn {
-    position: static;
-    transform: none;
-    opacity: 1;
-    pointer-events: auto;
+  .experienceTitle {
+    font-size: clamp(1.6rem, 5.5vw, 2.3rem);
+    text-align: left;
   }
 
-  .experienceTitle {
-    font-size: 2.3rem;
+  .addExpBtn {
+    flex-shrink: 0;
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .timeline {

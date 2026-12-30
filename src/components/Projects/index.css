@@ -18,43 +18,49 @@
 
 /* ── Section title row (Projects h2 + Add Category btn) ── */
 .sectionTitleRow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  margin-bottom: 0.5rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 0.6rem;
 }
 
 .projectsTitle {
-  font-size: 3rem;
+  grid-column: 2;
+  justify-self: center;
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  line-height: 1.15;
   color: var(--primary-orange);
   margin: 0;
   font-weight: 700;
 }
 
-/* "Add Category" — appears on hover of the entire section (matches Edit/Delete style) */
+/* "+ Add Category" — hover-reveal button (exact Edit/Delete style) */
 .addCategoryBtn {
-  position: absolute;
-  left: calc(100% + 0.75rem);
-  top: 50%;
-  transform: translateY(-50%);
+  grid-column: 3;
+  justify-self: end;
   background: transparent;
   color: #888888;
   border: none;
+  font-family: inherit;
   font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   padding: 0;
+  margin: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
   white-space: nowrap;
+  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
 }
 
-.projectsSection:hover .addCategoryBtn {
+.projectsSection:hover .addCategoryBtn,
+.projectsSection:focus-within .addCategoryBtn {
   opacity: 1;
   pointer-events: auto;
 }
@@ -92,16 +98,16 @@
 .categoryHeader {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: nowrap;
   gap: 1rem;
   margin-bottom: 2rem;
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.65rem;
   border-bottom: 2px solid #ffd9b3;
 }
 
 .categoryTitle {
-  font-size: 2.2rem;
+  font-size: clamp(1.3rem, 2.6vw, 2rem);
   line-height: 1.2;
   color: var(--primary-orange);
   margin: 0;
@@ -110,7 +116,7 @@
 /* wrapper that holds both the Add Project + Delete Category buttons */
 .categoryHeaderActions {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 1rem;
   flex-shrink: 0;
   margin-left: auto;
@@ -141,14 +147,17 @@
   background: transparent;
   color: #888888;
   border: none;
+  font-family: inherit;
   font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   padding: 0;
+  margin: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
   white-space: nowrap;
 }
 
@@ -294,14 +303,18 @@
   background: transparent;
   color: #888888;
   border: none;
+  font-family: inherit;
   font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   padding: 0;
+  margin: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
-  transition: all 0.2s ease;
+  white-space: nowrap;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
 }
 
 .cardActionBtn:hover {
@@ -464,19 +477,21 @@
   }
 
   .sectionTitleRow {
-    flex-wrap: wrap;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
     gap: 0.75rem;
   }
 
-  .addCategoryBtn {
-    position: static;
-    transform: none;
-    opacity: 1;
-    pointer-events: auto;
+  .projectsTitle {
+    font-size: clamp(1.6rem, 5.5vw, 2.3rem);
+    text-align: left;
   }
 
-  .projectsTitle {
-    font-size: 2.3rem;
+  .addCategoryBtn {
+    flex-shrink: 0;
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .categoryBox {

@@ -24,43 +24,49 @@
 
 /* Title row with Add button */
 .achTitleRow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  gap: 1rem;
+  width: 100%;
   margin-bottom: 0.75rem;
 }
 
 .ContactPageTitle {
-  font-size: 3rem;
+  grid-column: 2;
+  justify-self: center;
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  line-height: 1.15;
   font-weight: 700;
   margin: 0;
   color: #ff6f00;
 }
 
-/* "+ Add Achievement" — hover-reveal (matches Edit/Delete style) */
+/* "+ Add Achievement" — hover-reveal (exact Edit/Delete style) */
 .addAchBtn {
-  position: absolute;
-  left: calc(100% + 0.75rem);
-  top: 50%;
-  transform: translateY(-50%);
+  grid-column: 3;
+  justify-self: end;
   background: transparent;
   color: #888888;
   border: none;
+  font-family: inherit;
   font-size: 0.8rem;
   font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   padding: 0;
+  margin: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
   white-space: nowrap;
+  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
 }
 
-.experience:hover .addAchBtn {
+.experience:hover .addAchBtn,
+.experience:focus-within .addAchBtn {
   opacity: 1;
   pointer-events: auto;
 }
@@ -402,19 +408,28 @@
   #contactPage { padding: 3rem 1.2rem; }
 
   .achTitleRow {
-    flex-wrap: wrap;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
     gap: 0.75rem;
   }
 
   /* Always visible on mobile */
   .addAchBtn {
-    position: static;
-    transform: none;
+    flex-shrink: 0;
     opacity: 1;
     pointer-events: auto;
   }
 
-  .ContactPageTitle { font-size: 2.3rem; }
+  .achTitleRow .ContactPageTitle {
+    font-size: clamp(1.5rem, 5.5vw, 2.3rem);
+    text-align: left;
+  }
+
+  #contact .ContactPageTitle {
+    font-size: clamp(1.6rem, 5.5vw, 2.3rem);
+    text-align: center;
+  }
   .contactPageDesc  { font-size: 0.95rem; }
   .experienceImg    { height: 12rem; }
   .contactForm      { width: 100%; }
