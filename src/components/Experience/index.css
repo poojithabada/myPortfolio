@@ -11,36 +11,39 @@
 
 /* Title row */
 .expTitleRow {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 1.5rem;
   position: relative;
+  margin-bottom: 0.5rem;
 }
 
 .experienceTitle {
   font-size: 3rem;
   color: #ff6f00;
-  margin-bottom: 0.5rem;
+  margin: 0;
   font-weight: 700;
 }
 
-/* "+ Add Experience" — hover-reveal button */
+/* "+ Add Experience" — hover-reveal button (matches Edit/Delete style) */
 .addExpBtn {
+  position: absolute;
+  left: calc(100% + 0.75rem);
+  top: 50%;
+  transform: translateY(-50%);
   background: transparent;
   color: #888888;
-  border: 1px dashed transparent;
+  border: none;
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
-  padding: 0.3rem 0.6rem;
-  border-radius: 6px;
+  padding: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
   opacity: 0;
   pointer-events: none;
-  transition: all 0.25s ease-in-out;
+  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
   white-space: nowrap;
 }
 
@@ -50,9 +53,8 @@
 }
 
 .addExpBtn:hover {
-  color: #ff6f00;
-  text-decoration-color: #ff6f00;
-  border-color: rgba(255, 111, 0, 0.3);
+  color: #cf5b00;
+  text-decoration-color: #cf5b00;
 }
 
 .experienceIntro {
@@ -403,11 +405,13 @@
   }
 
   .expTitleRow {
-    flex-direction: column;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
   }
 
   .addExpBtn {
+    position: static;
+    transform: none;
     opacity: 1;
     pointer-events: auto;
   }

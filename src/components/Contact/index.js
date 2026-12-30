@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './index.css';
 import emailjs from '@emailjs/browser';
+import { isFirebaseConfigured } from '../../firebase/config';
+import {
+  addPortfolioDoc,
+  deletePortfolioDoc,
+  deletePortfolioImage,
+  seedCollectionIfNeeded,
+  subscribePortfolioCollection,
+  uploadPortfolioImage,
+} from '../../firebase/portfolioService';
 
 // Default hardcoded achievement images (from local assets)
 import Teachingassistant from "../../assets/Teachingassistant.png";
@@ -8,12 +17,27 @@ import genAI             from "../../assets/genAI.png";
 import DAWorkshop        from "../../assets/DAWorkshop.png";
 import cyberSecurity     from "../../assets/cyberSecurity.png";
 
-const DEFAULT_ACHIEVEMENTS = [
-  { name: "Teaching Assistant – NxtWave", image: Teachingassistant, link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Gen AI Workshop",              image: genAI,             link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Data Analytics Workshop",      image: DAWorkshop,        link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Cyber Security Workshop",      image: cyberSecurity,     link: "https://www.ccbp.in/", isAsset: true },
+const COLLECTION_NAME = "achievements";
+const LOCAL_STORAGE_KEY = "my_portfolio_achievements";
+
+const ACH_ASSETS = {
+  Teachingassistant,
+  genAI,
+  DAWorkshop,
+  cyberSecurity,
+};
+
+const DEFAULT_ACHIEVEMENTS_SEED = [
+  { name: "Teaching Assistant – NxtWave", assetKey: "Teachingassistant", link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Gen AI Workshop",              assetKey: "genAI",             link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Data Analytics Workshop",      assetKey: "DAWorkshop",        link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Cyber Security Workshop",      assetKey: "cyberSecurity",     link: "https://www.ccbp.in/", isAsset: true },
 ];
+
+const resolveAchImage = (item) =>
+  item.assetKey && ACH_ASSETS[item.assetKey]
+    ? ACH_ASSETS[item.assetKey]
+    : item.image;
 
 const Contact = () => {
   const SECRET_KEY   = process.env.REACT_APP_SECRET_KEY;
@@ -22,13 +46,35 @@ const Contact = () => {
 
   /* ── Achievements CMS state ─────────────────────────── */
   const [achievements, setAchievements] = useState(() => {
-    const saved = localStorage.getItem("my_portfolio_achievements");
+    if (isFirebaseConfigured) return DEFAULT_ACHIEVEMENTS_SEED;
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (saved) return JSON.parse(saved);
-    return DEFAULT_ACHIEVEMENTS;
+    return DEFAULT_ACHIEVEMENTS_SEED;
   });
 
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Sync with Firestore in real time when configured; otherwise persist to localStorage
   useEffect(() => {
-    localStorage.setItem("my_portfolio_achievements", JSON.stringify(achievements));
+    if (!isFirebaseConfigured) return;
+
+    seedCollectionIfNeeded(
+      COLLECTION_NAME,
+      COLLECTION_NAME,
+      DEFAULT_ACHIEVEMENTS_SEED
+    );
+
+    const unsubscribe = subscribePortfolioCollection(
+      COLLECTION_NAME,
+      (items) => setAchievements(items)
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured) {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(achievements));
+    }
   }, [achievements]);
 
   const [showAllAch, setShowAllAch] = useState(false);
@@ -40,6 +86,7 @@ const Contact = () => {
   const [achKey,         setAchKey]         = useState("");
   const [achAuthorized,  setAchAuthorized]  = useState(false);
   const [achForm,        setAchForm]        = useState({ name: "", image: "", link: "" });
+  const [selectedFile,   setSelectedFile]   = useState(null);
   const [achPreview,     setAchPreview]     = useState("");
 
   /* ── Contact form ──────────────────────────────────── */
@@ -52,8 +99,7 @@ const Contact = () => {
   };
 
   /* ── Achievement handlers ──────────────────────────── */
-  const openAddAch   = ()      => { setAchModalAction("add");    setAchModalOpen(true); };
-  const openDeleteAch = (idx)  => { setAchModalAction("delete"); setAchActiveIdx(idx); setAchModalOpen(true); };
+  const openAddAch = () => { setAchModalAction("add"); setAchModalOpen(true); };
 
   const verifyAchKey = (e) => {
     e.preventDefault();
@@ -65,7 +111,21 @@ const Contact = () => {
     }
   };
 
-  const executeDeleteAch = () => {
+  const executeDeleteAch = async () => {
+    const target = achievements[achActiveIdx];
+    if (isFirebaseConfigured && target?.id) {
+      setIsSaving(true);
+      try {
+        await deletePortfolioDoc(COLLECTION_NAME, target.id);
+        await deletePortfolioImage(target.storagePath);
+        closeAchModal();
+      } catch (err) {
+        alert(`Failed to delete achievement: ${err.message}`);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
     setAchievements(prev => prev.filter((_, i) => i !== achActiveIdx));
     closeAchModal();
   };
@@ -73,6 +133,7 @@ const Contact = () => {
   const handleAchFile = (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    setSelectedFile(file);
     const reader = new FileReader();
     reader.onloadend = () => {
       setAchPreview(reader.result);
@@ -81,9 +142,38 @@ const Contact = () => {
     reader.readAsDataURL(file);
   };
 
-  const submitAch = (e) => {
+  const submitAch = async (e) => {
     e.preventDefault();
-    if (!achForm.image) { alert("Please upload an image."); return; }
+    if (!achForm.image && !selectedFile) { alert("Please upload an image."); return; }
+
+    if (isFirebaseConfigured && selectedFile) {
+      setIsSaving(true);
+      try {
+        const { image, storagePath } = await uploadPortfolioImage(
+          selectedFile,
+          COLLECTION_NAME
+        );
+        const maxOrder = achievements.reduce(
+          (max, item) => Math.max(max, item.order ?? -1),
+          -1
+        );
+        await addPortfolioDoc(COLLECTION_NAME, {
+          name: achForm.name.trim() || "Achievement",
+          image,
+          storagePath,
+          link: achForm.link.trim() || "#",
+          isAsset: false,
+          order: maxOrder + 1,
+        });
+        closeAchModal();
+      } catch (err) {
+        alert(`Failed to save achievement: ${err.message}`);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
+
     setAchievements(prev => [...prev, {
       name:    achForm.name.trim() || "Achievement",
       image:   achForm.image,
@@ -100,6 +190,7 @@ const Contact = () => {
     setAchKey("");
     setAchActiveIdx(null);
     setAchForm({ name: "", image: "", link: "" });
+    setSelectedFile(null);
     setAchPreview("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   }, []);
@@ -128,21 +219,14 @@ const Contact = () => {
 
         <div className="experienceImgs">
           {visibleAch.map((item, index) => (
-            <div className="experienceContainer" key={index}>
-              <img src={item.image} alt={item.name || `achievement-${index}`} className="experienceImg" />
+            <div className="experienceContainer" key={item.id || index}>
+              <img src={resolveAchImage(item)} alt={item.name || `achievement-${index}`} className="experienceImg" />
               {item.link && item.link !== "#" && (
                 <a href={item.link} target="_blank" rel="noopener noreferrer" className="experienceLinkIcon">
                   🔗
                 </a>
               )}
-              {/* Delete button — hover-reveal */}
-              <button
-                className="achDeleteBtn"
-                onClick={() => openDeleteAch(index)}
-                title="Delete achievement"
-              >
-                ✕
-              </button>
+
             </div>
           ))}
         </div>
@@ -244,7 +328,9 @@ const Contact = () => {
                   className="achModalInput"
                 />
 
-                <button type="submit" className="achModalSubmitBtn">Add Achievement</button>
+                <button type="submit" className="achModalSubmitBtn" disabled={isSaving}>
+                  {isSaving ? "Uploading..." : "Add Achievement"}
+                </button>
               </form>
             )}
           </div>

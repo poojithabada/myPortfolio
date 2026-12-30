@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './index.css';
+import { isFirebaseConfigured } from '../../firebase/config';
+import {
+  addPortfolioDoc,
+  deletePortfolioDoc,
+  deletePortfolioImage,
+  seedCollectionIfNeeded,
+  subscribePortfolioCollection,
+  uploadPortfolioImage,
+} from '../../firebase/portfolioService';
 
 // Pre-load the existing local certificate images as default data
 import staticWebsite      from "../../assets/staticWebsite.png";
@@ -12,33 +21,72 @@ import NodeJs             from "../../assets/NodeJs.png";
 import python             from "../../assets/python.png";
 import developerFoundations from "../../assets/developerFoundations.png";
 
-const DEFAULT_CERTS = [
-  { name: "Static Website",          image: staticWebsite,         link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Dynamic Web Apps",        image: dynamicWeb,            link: "https://www.ccbp.in/", isAsset: true },
-  { name: "JavaScript Essentials",   image: javascript,            link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Database & SQL",          image: databaseSQL,           link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Node.js",                 image: NodeJs,                link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Python",                  image: python,                link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Developer Foundations",   image: developerFoundations,  link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Flexbox",                 image: flexbox,               link: "https://www.ccbp.in/", isAsset: true },
-  { name: "Responsive Websites",     image: responsiveWebsite,     link: "https://www.ccbp.in/", isAsset: true },
+const COLLECTION_NAME = "certifications";
+const LOCAL_STORAGE_KEY = "my_portfolio_certs";
+
+const CERT_ASSETS = {
+  staticWebsite,
+  dynamicWeb,
+  javascript,
+  databaseSQL,
+  NodeJs,
+  python,
+  developerFoundations,
+  flexbox,
+  responsiveWebsite,
+};
+
+const DEFAULT_CERTS_SEED = [
+  { name: "Static Website",        assetKey: "staticWebsite",        link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Dynamic Web Apps",      assetKey: "dynamicWeb",           link: "https://www.ccbp.in/", isAsset: true },
+  { name: "JavaScript Essentials", assetKey: "javascript",           link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Database & SQL",        assetKey: "databaseSQL",          link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Node.js",               assetKey: "NodeJs",               link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Python",                assetKey: "python",               link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Developer Foundations", assetKey: "developerFoundations", link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Flexbox",               assetKey: "flexbox",              link: "https://www.ccbp.in/", isAsset: true },
+  { name: "Responsive Websites",   assetKey: "responsiveWebsite",    link: "https://www.ccbp.in/", isAsset: true },
 ];
+
+const resolveCertImage = (cert) =>
+  cert.assetKey && CERT_ASSETS[cert.assetKey]
+    ? CERT_ASSETS[cert.assetKey]
+    : cert.image;
 
 const Certifications = () => {
   const SECRET_KEY = process.env.REACT_APP_SECRET_KEY;
   const fileInputRef = useRef(null);
 
-  // Load from localStorage; seed with defaults if empty
   const [certs, setCerts] = useState(() => {
-    const saved = localStorage.getItem("my_portfolio_certs");
+    if (isFirebaseConfigured) return DEFAULT_CERTS_SEED;
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (saved) return JSON.parse(saved);
-    return DEFAULT_CERTS;
+    return DEFAULT_CERTS_SEED;
   });
 
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Sync with Firestore in real time when configured; otherwise persist to localStorage
   useEffect(() => {
-    // Only persist the non-asset certs (asset certs are always from code)
-    // We save the full array but mark asset ones so they reload correctly
-    localStorage.setItem("my_portfolio_certs", JSON.stringify(certs));
+    if (!isFirebaseConfigured) return;
+
+    seedCollectionIfNeeded(
+      COLLECTION_NAME,
+      COLLECTION_NAME,
+      DEFAULT_CERTS_SEED
+    );
+
+    const unsubscribe = subscribePortfolioCollection(
+      COLLECTION_NAME,
+      (items) => setCerts(items)
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured) {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(certs));
+    }
   }, [certs]);
 
   const [showAll, setShowAll]       = useState(false);
@@ -54,17 +102,12 @@ const Certifications = () => {
 
   // Form
   const [certForm, setCertForm] = useState({ name: "", image: "", link: "" });
+  const [selectedFile, setSelectedFile] = useState(null);
   const [previewSrc, setPreviewSrc] = useState("");
 
   // ── Handlers ───────────────────────────────────────────────
   const handleOpenAdd = () => {
     setModalAction("add");
-    setIsModalOpen(true);
-  };
-
-  const handleOpenDelete = (index) => {
-    setModalAction("delete");
-    setActiveIndex(index);
     setIsModalOpen(true);
   };
 
@@ -82,15 +125,30 @@ const Certifications = () => {
     }
   };
 
-  const executeDelete = () => {
+  const executeDelete = async () => {
+    const target = certs[activeIndex];
+    if (isFirebaseConfigured && target?.id) {
+      setIsSaving(true);
+      try {
+        await deletePortfolioDoc(COLLECTION_NAME, target.id);
+        await deletePortfolioImage(target.storagePath);
+        closeAndReset();
+      } catch (err) {
+        alert(`Failed to delete certificate: ${err.message}`);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
     setCerts(prev => prev.filter((_, i) => i !== activeIndex));
     closeAndReset();
   };
 
-  // Convert uploaded file to base64
+  // Preview uploaded file and keep File reference for Storage upload
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    setSelectedFile(file);
     const reader = new FileReader();
     reader.onloadend = () => {
       setPreviewSrc(reader.result);
@@ -99,12 +157,41 @@ const Certifications = () => {
     reader.readAsDataURL(file);
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (!certForm.image) {
+    if (!certForm.image && !selectedFile) {
       alert("Please upload a certificate image.");
       return;
     }
+
+    if (isFirebaseConfigured && selectedFile) {
+      setIsSaving(true);
+      try {
+        const { image, storagePath } = await uploadPortfolioImage(
+          selectedFile,
+          COLLECTION_NAME
+        );
+        const maxOrder = certs.reduce(
+          (max, item) => Math.max(max, item.order ?? -1),
+          -1
+        );
+        await addPortfolioDoc(COLLECTION_NAME, {
+          name: certForm.name.trim() || "Certificate",
+          image,
+          storagePath,
+          link: certForm.link.trim() || "#",
+          isAsset: false,
+          order: maxOrder + 1,
+        });
+        closeAndReset();
+      } catch (err) {
+        alert(`Failed to save certificate: ${err.message}`);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
+
     const newCert = {
       name:    certForm.name.trim() || "Certificate",
       image:   certForm.image,
@@ -122,6 +209,7 @@ const Certifications = () => {
     setEnteredKey("");
     setActiveIndex(null);
     setCertForm({ name: "", image: "", link: "" });
+    setSelectedFile(null);
     setPreviewSrc("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -147,9 +235,9 @@ const Certifications = () => {
 
       <div className="worksImgs">
         {visibleCerts.map((cert, index) => (
-          <div className="certificateContainer" key={index}>
+          <div className="certificateContainer" key={cert.id || index}>
             <img
-              src={cert.image}
+              src={resolveCertImage(cert)}
               alt={cert.name || `certificate-${index}`}
               className="worksImg"
             />
@@ -163,14 +251,7 @@ const Certifications = () => {
                 🔗
               </a>
             )}
-            {/* Delete button — hover reveal */}
-            <button
-              className="certDeleteBtn"
-              onClick={() => handleOpenDelete(index)}
-              title="Delete certificate"
-            >
-              ✕
-            </button>
+
           </div>
         ))}
       </div>
@@ -243,8 +324,8 @@ const Certifications = () => {
                   className="certModalInput"
                 />
 
-                <button type="submit" className="certModalSubmitBtn">
-                  Add Certificate
+                <button type="submit" className="certModalSubmitBtn" disabled={isSaving}>
+                  {isSaving ? "Uploading..." : "Add Certificate"}
                 </button>
               </form>
             )}

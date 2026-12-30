@@ -18,36 +18,39 @@
 
 /* ── Section title row (Projects h2 + Add Category btn) ── */
 .sectionTitleRow {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 1.5rem;
   position: relative;
+  margin-bottom: 0.5rem;
 }
 
 .projectsTitle {
   font-size: 3rem;
   color: var(--primary-orange);
-  margin-bottom: 0.5rem;
+  margin: 0;
   font-weight: 700;
 }
 
-/* "Add Category" — appears on hover of the entire section */
+/* "Add Category" — appears on hover of the entire section (matches Edit/Delete style) */
 .addCategoryBtn {
+  position: absolute;
+  left: calc(100% + 0.75rem);
+  top: 50%;
+  transform: translateY(-50%);
   background: transparent;
   color: #888888;
-  border: 1px dashed transparent;
+  border: none;
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
-  padding: 0.3rem 0.6rem;
-  border-radius: 6px;
+  padding: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
   opacity: 0;
   pointer-events: none;
-  transition: all 0.25s ease-in-out;
+  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
   white-space: nowrap;
 }
 
@@ -57,9 +60,8 @@
 }
 
 .addCategoryBtn:hover {
-  color: var(--primary-orange);
-  text-decoration-color: var(--primary-orange);
-  border-color: rgba(255, 111, 0, 0.3);
+  color: #cf5b00;
+  text-decoration-color: #cf5b00;
 }
 
 .projectsIntro {
@@ -91,6 +93,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: nowrap;
+  gap: 1rem;
   margin-bottom: 2rem;
   padding-bottom: 0.5rem;
   border-bottom: 2px solid #ffd9b3;
@@ -98,6 +102,7 @@
 
 .categoryTitle {
   font-size: 2.2rem;
+  line-height: 1.2;
   color: var(--primary-orange);
   margin: 0;
 }
@@ -107,6 +112,8 @@
   display: flex;
   align-items: center;
   gap: 1rem;
+  flex-shrink: 0;
+  margin-left: auto;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s ease-in-out;
@@ -141,17 +148,14 @@
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
-  transition: all 0.25s ease-in-out;
+  transition: all 0.2s ease;
+  white-space: nowrap;
 }
 
-.addProjectActionBtn:hover {
-  color: var(--primary-orange);
-  text-decoration-color: var(--primary-orange);
-}
-
+.addProjectActionBtn:hover,
 .deleteCategoryBtn:hover {
-  color: #c0392b;
-  text-decoration-color: #c0392b;
+  color: #cf5b00;
+  text-decoration-color: #cf5b00;
 }
 
 /* ========================================
@@ -460,11 +464,13 @@
   }
 
   .sectionTitleRow {
-    flex-direction: column;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
   }
 
   .addCategoryBtn {
+    position: static;
+    transform: none;
     opacity: 1;
     pointer-events: auto;
   }
@@ -478,18 +484,17 @@
   }
 
   .categoryHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
+    gap: 0.75rem;
   }
 
   .categoryHeaderActions {
+    gap: 0.75rem;
     opacity: 1;
     pointer-events: auto;
   }
 
   .categoryTitle {
-    font-size: 1.8rem;
+    font-size: 1.5rem;
   }
 
   /* Always show Edit and Delete on mobile */

@@ -1,58 +1,150 @@
 import React, { useState, useEffect } from "react";
 import "./index.css";
+import { isFirebaseConfigured } from "../../firebase/config";
+import {
+  addPortfolioDoc,
+  deletePortfolioDoc,
+  seedCollectionIfNeeded,
+  subscribePortfolioCollection,
+  updatePortfolioDoc,
+} from "../../firebase/portfolioService";
+
+const COLLECTION_NAME = "projectCategories";
+const LOCAL_STORAGE_KEY = "my_portfolio_projects";
+
+const DEFAULT_CATEGORIES = [
+  {
+    category: "LLMs & Gen AI",
+    projects: [],
+  },
+  {
+    category: "Full Stack Projects",
+    projects: [
+      {
+        title: "Building EduReach — Agentic College Chatbot",
+        description:
+          "Built an AI-powered college assistance platform with an Agentic RAG chatbot, AI voice counselor, and JWT authentication for personalized student guidance.",
+        tech: [
+          "React.js",
+          "TypeScript",
+          "Node.js",
+          "Express.js",
+          "MongoDB Atlas",
+          "Google Gemini AI",
+          "Agentic RAG",
+          "Tailwind CSS",
+        ],
+        github: "https://github.com/poojithabada/edureach-platform",
+        demo: "https://edureach-platform-lake.vercel.app",
+      },
+      {
+        title: "AI-Web Studio",
+        description:
+          "AI-powered web builder that transforms natural language prompts into complete web applications with live preview, code generation, and deployment-ready structure.",
+        tech: [
+          "React.js",
+          "Vite",
+          "JavaScript",
+          "Node.js",
+          "Express.js",
+          "MongoDB",
+          "Google Gemini AI",
+          "JWT Authentication",
+        ],
+        github: "https://github.com/poojithabada/AI-Powered-web-Builder.git",
+        demo: "https://ai-powered-web-builder-wcmf.vercel.app",
+      },
+      {
+        title: "AI-Powered Resume Builder",
+        description: "Build a full-stack AI-powered resume builder.",
+        tech: [
+          "React.js",
+          "TypeScript",
+          "Node.js",
+          "Express.js",
+          "Google Gemini AI",
+          "LangChain",
+          "Tailwind CSS",
+        ],
+        github: "https://github.com/poojithabada/AI-Powered-Resume-Builder",
+        demo: "https://ai-powered-resume-builder-eight.vercel.app",
+      },
+    ],
+  },
+  {
+    category: "Front End Projects",
+    projects: [
+      {
+        title: "3D Solar System",
+        description:
+          "An interactive 3D solar system simulation featuring the Sun and eight planets, with adjustable orbital speeds, pause/resume controls, and 3D navigation.",
+        tech: ["HTML5", "CSS3", "JavaScript", "Three.js", "OrbitControls"],
+        github: "https://github.com/poojithabada/3d-solar-system",
+        demo: "https://poojithabada.github.io/3d-solar-system/",
+      },
+      {
+        title: "Tax Loss Harvesting App",
+        description:
+          "A Tax Loss Harvesting web application that helps users identify investment losses, calculate potential tax savings, and optimize their investment portfolios by strategically selling underperforming assets to offset capital gains.",
+        tech: ["React.js", "JavaScript", "HTML5", "CSS3", "JSX", "Node.js", "npm"],
+        github: "https://github.com/poojithabada/tax-loss-harvesting-app",
+        demo: "https://poojithabada.github.io/tax-loss-harvesting-app/",
+      },
+    ],
+  },
+  {
+    category: "Data Science & Analysis",
+    projects: [
+      {
+        title: "Realmart Analysis",
+        description:
+          "Developed an interactive Power BI Sales Dashboard to analyze business performance, visualize key metrics, and identify sales trends across product categories, states, and payment modes using interactive charts and filters.",
+        tech: ["Microsoft Power BI", "Microsoft Excel", "Data Visualization"],
+        github: "",
+        demo: "",
+      },
+    ],
+  },
+];
 
 const Projects = () => {
-  
   const SECRET_KEY = process.env.REACT_APP_SECRET_KEY;
 
-  // Check local storage first. If empty, load the default projects.
   const [categorizedProjects, setCategorizedProjects] = useState(() => {
-    const savedProjects = localStorage.getItem("my_portfolio_projects");
+    if (isFirebaseConfigured) return DEFAULT_CATEGORIES;
+    const savedProjects = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (savedProjects) {
       return JSON.parse(savedProjects);
     }
-    // Default state if nothing is saved in local storage yet
-    return [
-      {
-        category: "LLMs & Gen AI",
-        projects: [],
-      },
-      {
-        category: "Full Stack Projects",
-        projects: [
-          {
-            title: "Building EduReach — Agentic College Chatbot",
-            description: "Built an AI-powered college assistance platform with an Agentic RAG chatbot, AI voice counselor, and JWT authentication for personalized student guidance.",
-            tech: ["React.js", "TypeScript", "Node.js", "Express.js", "MongoDB Atlas", "Google Gemini AI", "Agentic RAG", "Tailwind CSS"],
-            github: "https://github.com/poojithabada/edureach-platform",
-            demo: "https://edureach-platform-lake.vercel.app",
-          },
-          {
-            title: "AI-Web Studio",
-            description: "AI-powered web builder that transforms natural language prompts into complete web applications with live preview, code generation, and deployment-ready structure.",
-            tech: ["React.js", "Vite", "JavaScript", "Node.js", "Express.js", "MongoDB", "Google Gemini AI", "JWT Authentication"],
-            github: "https://github.com/poojithabada/AI-Powered-web-Builder.git",
-            demo: "https://ai-powered-web-builder-wcmf.vercel.app"
-          },
-          {
-            title: "AI-Powered Resume Builder",
-            description: "Build a full-stack AI-powered resume builder.",
-            tech: ["React.js", "TypeScript", "Node.js", "Express.js", "Google Gemini AI", "LangChain", "Tailwind CSS"],
-            github: "https://github.com/poojithabada/AI-Powered-Resume-Builder",
-            demo: "https://ai-powered-resume-builder-eight.vercel.app",
-          },
-        ],
-      },
-      {
-        category: "Front End Projects",
-        projects: [],
-      }
-    ];
+    return DEFAULT_CATEGORIES;
   });
 
-  // Save to local storage every time 'categorizedProjects' changes
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Sync with Firestore in real time when configured; otherwise persist to localStorage
   useEffect(() => {
-    localStorage.setItem("my_portfolio_projects", JSON.stringify(categorizedProjects));
+    if (!isFirebaseConfigured) return;
+
+    seedCollectionIfNeeded(
+      COLLECTION_NAME,
+      COLLECTION_NAME,
+      DEFAULT_CATEGORIES
+    );
+
+    const unsubscribe = subscribePortfolioCollection(
+      COLLECTION_NAME,
+      (items) => setCategorizedProjects(items)
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured) {
+      localStorage.setItem(
+        LOCAL_STORAGE_KEY,
+        JSON.stringify(categorizedProjects)
+      );
+    }
   }, [categorizedProjects]);
 
   // Modal UI control states
@@ -139,60 +231,134 @@ const Projects = () => {
     }
   };
 
-  const executeDelete = () => {
-    const updatedCategories = categorizedProjects.map((group, cIndex) => {
-      if (cIndex === activeCategoryIndex) {
-        return {
-          ...group,
-          projects: group.projects.filter((_, pIndex) => pIndex !== activeProjectIndex)
-        };
+  const executeDelete = async () => {
+    const group = categorizedProjects[activeCategoryIndex];
+    const updatedProjects = group.projects.filter(
+      (_, pIndex) => pIndex !== activeProjectIndex
+    );
+
+    if (isFirebaseConfigured && group?.id) {
+      setIsSaving(true);
+      try {
+        await updatePortfolioDoc(COLLECTION_NAME, group.id, {
+          projects: updatedProjects,
+        });
+        closeAndResetModal();
+      } catch (err) {
+        alert(`Failed to delete project: ${err.message}`);
+      } finally {
+        setIsSaving(false);
       }
-      return group;
-    });
+      return;
+    }
+
+    const updatedCategories = categorizedProjects.map((g, cIndex) =>
+      cIndex === activeCategoryIndex ? { ...g, projects: updatedProjects } : g
+    );
     setCategorizedProjects(updatedCategories);
     closeAndResetModal();
   };
 
-  const executeDeleteCategory = () => {
-    const updatedCategories = categorizedProjects.filter((_, cIndex) => cIndex !== activeCategoryIndex);
+  const executeDeleteCategory = async () => {
+    const group = categorizedProjects[activeCategoryIndex];
+
+    if (isFirebaseConfigured && group?.id) {
+      setIsSaving(true);
+      try {
+        await deletePortfolioDoc(COLLECTION_NAME, group.id);
+        closeAndResetModal();
+      } catch (err) {
+        alert(`Failed to delete category: ${err.message}`);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
+
+    const updatedCategories = categorizedProjects.filter(
+      (_, cIndex) => cIndex !== activeCategoryIndex
+    );
     setCategorizedProjects(updatedCategories);
     closeAndResetModal();
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    const techArray = projectForm.tech.split(",").map(item => item.trim()).filter(Boolean);
+    const techArray = projectForm.tech
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
 
     const formattedProjectData = {
       title: projectForm.title,
       description: projectForm.description,
       tech: techArray,
       github: projectForm.github || "#",
-      demo: projectForm.demo || "#"
+      demo: projectForm.demo || "#",
     };
 
-    const updatedCategories = categorizedProjects.map((group, cIndex) => {
-      if (cIndex === activeCategoryIndex) {
-        if (modalAction === "edit") {
-          const targetProjectsCopy = [...group.projects];
-          targetProjectsCopy[activeProjectIndex] = formattedProjectData;
-          return { ...group, projects: targetProjectsCopy };
-        } else {
-          return { ...group, projects: [...group.projects, formattedProjectData] };
-        }
-      }
-      return group;
-    });
+    const targetGroup = categorizedProjects[activeCategoryIndex];
+    const updatedProjects =
+      modalAction === "edit"
+        ? targetGroup.projects.map((p, idx) =>
+            idx === activeProjectIndex ? formattedProjectData : p
+          )
+        : [...targetGroup.projects, formattedProjectData];
 
+    if (isFirebaseConfigured && targetGroup?.id) {
+      setIsSaving(true);
+      try {
+        await updatePortfolioDoc(COLLECTION_NAME, targetGroup.id, {
+          projects: updatedProjects,
+        });
+        closeAndResetModal();
+      } catch (err) {
+        alert(`Failed to save project: ${err.message}`);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
+
+    const updatedCategories = categorizedProjects.map((group, cIndex) =>
+      cIndex === activeCategoryIndex
+        ? { ...group, projects: updatedProjects }
+        : group
+    );
     setCategorizedProjects(updatedCategories);
     closeAndResetModal();
   };
 
-  const handleAddCategorySubmit = (e) => {
+  const handleAddCategorySubmit = async (e) => {
     e.preventDefault();
     const trimmed = newCategoryName.trim();
     if (!trimmed) return;
-    setCategorizedProjects(prev => [...prev, { category: trimmed, projects: [] }]);
+
+    if (isFirebaseConfigured) {
+      setIsSaving(true);
+      try {
+        const maxOrder = categorizedProjects.reduce(
+          (max, item) => Math.max(max, item.order ?? -1),
+          -1
+        );
+        await addPortfolioDoc(COLLECTION_NAME, {
+          category: trimmed,
+          projects: [],
+          order: maxOrder + 1,
+        });
+        closeAndResetModal();
+      } catch (err) {
+        alert(`Failed to add category: ${err.message}`);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
+
+    setCategorizedProjects((prev) => [
+      ...prev,
+      { category: trimmed, projects: [] },
+    ]);
     closeAndResetModal();
   };
 
@@ -247,7 +413,7 @@ const Projects = () => {
 
       <div className="projectsContainer">
         {categorizedProjects.map((group, groupIndex) => (
-          <div className="categoryBox" key={groupIndex}>
+          <div className="categoryBox" key={group.id || groupIndex}>
             <div className="categoryHeader">
               <h3 className="categoryTitle">{group.category}</h3>
               <div className="categoryHeaderActions">
@@ -369,7 +535,9 @@ const Projects = () => {
                   className="modalInput"
                   autoFocus
                 />
-                <button type="submit" className="modalSubmitBtn">Create Category</button>
+                <button type="submit" className="modalSubmitBtn" disabled={isSaving}>
+                  {isSaving ? "Creating..." : "Create Category"}
+                </button>
               </form>
             ) : (
               /* Step 2b — Add / Edit project form */
@@ -419,8 +587,12 @@ const Projects = () => {
                   className="modalInput"
                 />
 
-                <button type="submit" className="modalSubmitBtn">
-                  {modalAction === "edit" ? "Save Alterations" : "Publish Project"}
+                <button type="submit" className="modalSubmitBtn" disabled={isSaving}>
+                  {isSaving
+                    ? "Saving..."
+                    : modalAction === "edit"
+                    ? "Save Alterations"
+                    : "Publish Project"}
                 </button>
               </form>
             )}

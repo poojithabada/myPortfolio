@@ -1,19 +1,73 @@
 import React, { useState, useEffect } from "react";
 import "./index.css";
+import { isFirebaseConfigured } from "../../firebase/config";
+import {
+  addPortfolioDoc,
+  deletePortfolioDoc,
+  seedCollectionIfNeeded,
+  subscribePortfolioCollection,
+  updatePortfolioDoc,
+} from "../../firebase/portfolioService";
+
+const COLLECTION_NAME = "experiences";
+const LOCAL_STORAGE_KEY = "my_portfolio_experience";
+
+const DEFAULT_EXPERIENCES = [
+  {
+    company: "Ascentium",
+    role: "Software Development Engineer",
+    duration: "July 27, 2026 – July 26, 2027",
+    location: "Mumbai, India",
+    type: "Internship",
+    description:
+      "Working on cutting-edge AI-powered solutions to solve real-world business challenges by leveraging modern software engineering and artificial intelligence technologies. Collaborating with cross-functional teams to design, develop, and deploy scalable applications while contributing to the development of intelligent, high-performance systems. Continuously expanding expertise in AI, backend development, cloud technologies, and software engineering best practices.",
+    tech: ["React.js", "Node.js", "Python", "AI/ML", "Cloud Technologies"],
+  },
+  {
+    company: "NxtWave",
+    role: "Teaching Assistant",
+    duration: "Oct 2023 – Mar 2024",
+    location: "Remote",
+    type: "Teaching Assistant",
+    description:
+      "Supported students in learning Full Stack Development by resolving 300+ technical doubts, explaining programming concepts, debugging code, and providing guidance on practical assignments and hands-on projects. Helped students improve their coding skills, problem-solving abilities, and understanding of core web development technologies.",
+    tech: ["HTML", "CSS", "JavaScript", "React.js", "Node.js"],
+  },
+];
 
 const Experience = () => {
   const SECRET_KEY = process.env.REACT_APP_SECRET_KEY;
 
-  // Load from localStorage or use default seed data (Ascentium internship)
   const [experiences, setExperiences] = useState(() => {
-    const saved = localStorage.getItem("my_portfolio_experience");
+    if (isFirebaseConfigured) return DEFAULT_EXPERIENCES;
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (saved) return JSON.parse(saved);
-    return [];
+    return DEFAULT_EXPERIENCES;
   });
 
-  // Persist to localStorage on every change
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Sync with Firestore in real time when configured; otherwise persist to localStorage
   useEffect(() => {
-    localStorage.setItem("my_portfolio_experience", JSON.stringify(experiences));
+    if (!isFirebaseConfigured) return;
+
+    seedCollectionIfNeeded(
+      COLLECTION_NAME,
+      COLLECTION_NAME,
+      DEFAULT_EXPERIENCES
+    );
+
+    const unsubscribe = subscribePortfolioCollection(
+      COLLECTION_NAME,
+      (items) => setExperiences(items)
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured) {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(experiences));
+    }
   }, [experiences]);
 
   // Modal state
@@ -81,12 +135,25 @@ const Experience = () => {
     }
   };
 
-  const executeDelete = () => {
+  const executeDelete = async () => {
+    const target = experiences[activeIndex];
+    if (isFirebaseConfigured && target?.id) {
+      setIsSaving(true);
+      try {
+        await deletePortfolioDoc(COLLECTION_NAME, target.id);
+        closeAndReset();
+      } catch (err) {
+        alert(`Failed to delete experience: ${err.message}`);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
     setExperiences((prev) => prev.filter((_, i) => i !== activeIndex));
     closeAndReset();
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     const techArray = expForm.tech
       .split(",")
@@ -102,6 +169,33 @@ const Experience = () => {
       description: expForm.description,
       tech: techArray,
     };
+
+    if (isFirebaseConfigured) {
+      setIsSaving(true);
+      try {
+        if (modalAction === "edit") {
+          const target = experiences[activeIndex];
+          if (target?.id) {
+            await updatePortfolioDoc(COLLECTION_NAME, target.id, entry);
+          }
+        } else {
+          const minOrder = experiences.reduce(
+            (min, item) => Math.min(min, item.order ?? 0),
+            0
+          );
+          await addPortfolioDoc(COLLECTION_NAME, {
+            ...entry,
+            order: minOrder - 1,
+          });
+        }
+        closeAndReset();
+      } catch (err) {
+        alert(`Failed to save experience: ${err.message}`);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
 
     if (modalAction === "edit") {
       setExperiences((prev) =>
@@ -169,7 +263,7 @@ const Experience = () => {
           <p className="noExpText">No experience entries yet. Click "+ Add Experience" to get started.</p>
         ) : (
           experiences.map((exp, index) => (
-            <div className="timelineItem" key={index}>
+            <div className="timelineItem" key={exp.id || index}>
               {/* Card */}
               <div className="expCard">
                 {/* Top row */}
@@ -352,8 +446,16 @@ const Experience = () => {
                   </div>
                 </div>
 
-                <button type="submit" className="expModalSubmitBtn">
-                  {modalAction === "edit" ? "Save Changes" : "Add Experience"}
+                <button
+                  type="submit"
+                  className="expModalSubmitBtn"
+                  disabled={isSaving}
+                >
+                  {isSaving
+                    ? "Saving..."
+                    : modalAction === "edit"
+                    ? "Save Changes"
+                    : "Add Experience"}
                 </button>
               </form>
             )}
