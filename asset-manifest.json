@@ -1,6 +1,6 @@
 {
   "files": {
-    "main.css": "/myPortfolio/static/css/main.0d697e16.css",
+    "main.css": "/myPortfolio/static/css/main.ecd6869a.css",
     "main.js": "/myPortfolio/static/js/main.16b538e7.js",
     "static/media/DAWorkshop.png": "/myPortfolio/static/media/DAWorkshop.bbb31bae5f37dc90cea8.png",
     "static/media/Teachingassistant.png": "/myPortfolio/static/media/Teachingassistant.d3f8b5d97528a5684663.png",
@@ -19,11 +19,11 @@
     "static/media/Resume.pdf": "/myPortfolio/static/media/Resume.dd4ee1ff74fd61591611.pdf",
     "static/media/ui-design.png": "/myPortfolio/static/media/ui-design.c4acd455fc2040eddcc8.png",
     "index.html": "/myPortfolio/index.html",
-    "main.0d697e16.css.map": "/myPortfolio/static/css/main.0d697e16.css.map",
+    "main.ecd6869a.css.map": "/myPortfolio/static/css/main.ecd6869a.css.map",
     "main.16b538e7.js.map": "/myPortfolio/static/js/main.16b538e7.js.map"
   },
   "entrypoints": [
-    "static/css/main.0d697e16.css",
+    "static/css/main.ecd6869a.css",
     "static/js/main.16b538e7.js"
   ]
 }
