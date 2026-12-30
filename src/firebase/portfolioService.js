@@ -22,6 +22,42 @@ const SEED_META_COLLECTION = "portfolioMeta";
 const SEED_META_DOC = "seedStatus";
 
 /**
+ * Load an array from localStorage and, once per `seedVersion`, merge any missing
+ * default items (matched via `getKey`) so older browser caches automatically pick up
+ * newly added defaults while preserving user-added items and future deletions.
+ */
+export function loadLocalWithDefaults(storageKey, defaults, getKey, seedVersion = "v2") {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) {
+      localStorage.setItem(`${storageKey}_seed_ver`, seedVersion);
+      return defaults;
+    }
+
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      localStorage.setItem(`${storageKey}_seed_ver`, seedVersion);
+      return defaults;
+    }
+
+    if (localStorage.getItem(`${storageKey}_seed_ver`) !== seedVersion) {
+      const existingKeys = new Set(parsed.map(getKey));
+      const missingDefaults = defaults.filter(
+        (item) => !existingKeys.has(getKey(item))
+      );
+      const merged = [...parsed, ...missingDefaults];
+      localStorage.setItem(storageKey, JSON.stringify(merged));
+      localStorage.setItem(`${storageKey}_seed_ver`, seedVersion);
+      return merged;
+    }
+
+    return parsed;
+  } catch {
+    return defaults;
+  }
+}
+
+/**
  * Subscribe to a Firestore collection and sort items by numeric `order` asc.
  * Falls back cleanly if Firebase isn't configured.
  */
@@ -34,6 +70,18 @@ export function subscribePortfolioCollection(collectionName, onData, onError) {
   return onSnapshot(
     colRef,
     (snapshot) => {
+      if (snapshot.empty) {
+        // Avoid wiping out default UI data before initial seeding completes
+        // or when Firestore write rules reject the seed.
+        getDoc(doc(db, SEED_META_COLLECTION, SEED_META_DOC))
+          .then((metaSnap) => {
+            if (metaSnap.exists() && metaSnap.data()?.[collectionName]) {
+              onData([]);
+            }
+          })
+          .catch(() => {});
+        return;
+      }
       const items = snapshot.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));

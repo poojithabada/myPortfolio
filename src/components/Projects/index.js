@@ -112,11 +112,48 @@ const Projects = () => {
 
   const [categorizedProjects, setCategorizedProjects] = useState(() => {
     if (isFirebaseConfigured) return DEFAULT_CATEGORIES;
-    const savedProjects = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (savedProjects) {
-      return JSON.parse(savedProjects);
+    try {
+      const savedProjects = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (!savedProjects) {
+        localStorage.setItem(`${LOCAL_STORAGE_KEY}_seed_ver`, "v2");
+        return DEFAULT_CATEGORIES;
+      }
+      const parsed = JSON.parse(savedProjects);
+      if (!Array.isArray(parsed)) {
+        localStorage.setItem(`${LOCAL_STORAGE_KEY}_seed_ver`, "v2");
+        return DEFAULT_CATEGORIES;
+      }
+      if (localStorage.getItem(`${LOCAL_STORAGE_KEY}_seed_ver`) !== "v2") {
+        const merged = parsed.map((group) => {
+          const defGroup = DEFAULT_CATEGORIES.find(
+            (d) => d.category === group.category
+          );
+          if (!defGroup) return group;
+          const existingTitles = new Set(
+            (group.projects || []).map((p) => p.title)
+          );
+          const missingProjects = defGroup.projects.filter(
+            (p) => !existingTitles.has(p.title)
+          );
+          return {
+            ...group,
+            projects: [...(group.projects || []), ...missingProjects],
+          };
+        });
+        const existingCategories = new Set(merged.map((g) => g.category));
+        DEFAULT_CATEGORIES.forEach((defGroup) => {
+          if (!existingCategories.has(defGroup.category)) {
+            merged.push(defGroup);
+          }
+        });
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(merged));
+        localStorage.setItem(`${LOCAL_STORAGE_KEY}_seed_ver`, "v2");
+        return merged;
+      }
+      return parsed;
+    } catch {
+      return DEFAULT_CATEGORIES;
     }
-    return DEFAULT_CATEGORIES;
   });
 
   const [isSaving, setIsSaving] = useState(false);

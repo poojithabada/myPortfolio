@@ -4,6 +4,7 @@ import { isFirebaseConfigured } from "../../firebase/config";
 import {
   addPortfolioDoc,
   deletePortfolioDoc,
+  loadLocalWithDefaults,
   seedCollectionIfNeeded,
   subscribePortfolioCollection,
   updatePortfolioDoc,
@@ -40,9 +41,11 @@ const Experience = () => {
 
   const [experiences, setExperiences] = useState(() => {
     if (isFirebaseConfigured) return DEFAULT_EXPERIENCES;
-    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
-    return DEFAULT_EXPERIENCES;
+    return loadLocalWithDefaults(
+      LOCAL_STORAGE_KEY,
+      DEFAULT_EXPERIENCES,
+      (item) => `${item.company}::${item.role}`
+    );
   });
 
   const [isSaving, setIsSaving] = useState(false);

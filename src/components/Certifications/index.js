@@ -5,6 +5,7 @@ import {
   addPortfolioDoc,
   deletePortfolioDoc,
   deletePortfolioImage,
+  loadLocalWithDefaults,
   seedCollectionIfNeeded,
   subscribePortfolioCollection,
   uploadPortfolioImage,
@@ -59,9 +60,11 @@ const Certifications = () => {
 
   const [certs, setCerts] = useState(() => {
     if (isFirebaseConfigured) return DEFAULT_CERTS_SEED;
-    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
-    return DEFAULT_CERTS_SEED;
+    return loadLocalWithDefaults(
+      LOCAL_STORAGE_KEY,
+      DEFAULT_CERTS_SEED,
+      (item) => item.assetKey || item.name
+    );
   });
 
   const [isSaving, setIsSaving] = useState(false);

@@ -6,6 +6,7 @@ import {
   addPortfolioDoc,
   deletePortfolioDoc,
   deletePortfolioImage,
+  loadLocalWithDefaults,
   seedCollectionIfNeeded,
   subscribePortfolioCollection,
   uploadPortfolioImage,
@@ -47,9 +48,11 @@ const Contact = () => {
   /* ── Achievements CMS state ─────────────────────────── */
   const [achievements, setAchievements] = useState(() => {
     if (isFirebaseConfigured) return DEFAULT_ACHIEVEMENTS_SEED;
-    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (saved) return JSON.parse(saved);
-    return DEFAULT_ACHIEVEMENTS_SEED;
+    return loadLocalWithDefaults(
+      LOCAL_STORAGE_KEY,
+      DEFAULT_ACHIEVEMENTS_SEED,
+      (item) => item.assetKey || item.name
+    );
   });
 
   const [isSaving, setIsSaving] = useState(false);
