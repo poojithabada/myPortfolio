@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "./index.css";
 import { isFirebaseConfigured } from "../../firebase/config";
+import { useAdmin } from "../../context/AdminContext";
 import {
   addPortfolioDoc,
   deletePortfolioDoc,
@@ -109,6 +110,7 @@ const DEFAULT_CATEGORIES = [
 
 const Projects = () => {
   const SECRET_KEY = process.env.REACT_APP_SECRET_KEY;
+  const { isAdmin } = useAdmin();
 
   const [categorizedProjects, setCategorizedProjects] = useState(() => {
     if (isFirebaseConfigured) return DEFAULT_CATEGORIES;
@@ -432,16 +434,23 @@ const Projects = () => {
 
   return (
     <section className="projectsSection" id="projects">
-      {/* Section header with Add Category button */}
+      {/* Section header with Add Category button (hover on last letter, admin only) */}
       <div className="sectionTitleRow">
-        <h2 className="projectsTitle">Projects</h2>
-        <button
-          className="addCategoryBtn"
-          onClick={handleOpenAddCategoryModal}
-          title="Add a new project category"
-        >
-          + Add Category
-        </button>
+        <h2 className="projectsTitle">
+          Project
+          <span className="projHeadingLastCharWrap">
+            s
+            {isAdmin && (
+              <button
+                className="addCategoryBtn"
+                onClick={handleOpenAddCategoryModal}
+                title="Add a new project category"
+              >
+                + Add Category
+              </button>
+            )}
+          </span>
+        </h2>
       </div>
 
       <p className="projectsIntro">
@@ -453,20 +462,22 @@ const Projects = () => {
           <div className="categoryBox" key={group.id || groupIndex}>
             <div className="categoryHeader">
               <h3 className="categoryTitle">{group.category}</h3>
-              <div className="categoryHeaderActions">
-                <button
-                  className="cardActionBtn addProjectActionBtn"
-                  onClick={() => handleOpenAddModal(groupIndex)}
-                >
-                  + Add Project
-                </button>
-                <button
-                  className="cardActionBtn deleteCategoryBtn"
-                  onClick={() => handleOpenDeleteCategoryModal(groupIndex)}
-                >
-                  Delete Category
-                </button>
-              </div>
+              {isAdmin && (
+                <div className="categoryHeaderActions">
+                  <button
+                    className="cardActionBtn addProjectActionBtn"
+                    onClick={() => handleOpenAddModal(groupIndex)}
+                  >
+                    + Add Project
+                  </button>
+                  <button
+                    className="cardActionBtn deleteCategoryBtn"
+                    onClick={() => handleOpenDeleteCategoryModal(groupIndex)}
+                  >
+                    Delete Category
+                  </button>
+                </div>
+              )}
             </div>
             
             {group.projects.length === 0 ? (
@@ -495,20 +506,22 @@ const Projects = () => {
                             <a href={project.demo} target="_blank" rel="noopener noreferrer">Live Demo</a>
                           </div>
                           
-                          <div className="cardActionTray">
-                            <button 
-                              className="cardActionBtn" 
-                              onClick={() => handleOpenEditModal(groupIndex, index)}
-                            >
-                              Edit
-                            </button>
-                            <button 
-                              className="cardActionBtn" 
-                              onClick={() => handleOpenDeleteModal(groupIndex, index)}
-                            >
-                              Delete
-                            </button>
-                          </div>
+                          {isAdmin && (
+                            <div className="cardActionTray">
+                              <button 
+                                className="cardActionBtn" 
+                                onClick={() => handleOpenEditModal(groupIndex, index)}
+                              >
+                                Edit
+                              </button>
+                              <button 
+                                className="cardActionBtn" 
+                                onClick={() => handleOpenDeleteModal(groupIndex, index)}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                       </div>

@@ -24,17 +24,13 @@
 
 /* Title row with Add button */
 .achTitleRow {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: baseline;
-  gap: 0.75rem;
+  display: flex;
+  justify-content: center;
   width: 100%;
   margin-bottom: 0.75rem;
 }
 
 .ContactPageTitle {
-  grid-column: 2;
-  justify-self: center;
   font-size: clamp(1.9rem, 4vw, 3rem);
   line-height: 1.15;
   font-weight: 700;
@@ -42,10 +38,17 @@
   color: #ff6f00;
 }
 
-/* "+ Add Achievement" — hover-reveal, immediately adjacent to heading */
+/* Last-letter secret hover trigger (admin button only renders when unlocked) */
+.achHeadingLastCharWrap {
+  position: relative;
+  display: inline-block;
+}
+
+/* "+ Add Achievement" — revealed only when hovering the last letter (exact Edit/Delete style) */
 .addAchBtn {
-  grid-column: 3;
-  justify-self: start;
+  position: absolute;
+  left: 100%;
+  bottom: 0.22em;
   background: transparent;
   color: #888888;
   border: none;
@@ -53,8 +56,9 @@
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.2;
+  letter-spacing: normal;
   cursor: pointer;
-  padding: 0;
+  padding: 0.3rem 0 0.3rem 0.75rem;
   margin: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -62,11 +66,11 @@
   opacity: 0;
   pointer-events: none;
   white-space: nowrap;
-  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
+  transition: opacity 0.2s ease, color 0.2s ease, text-decoration-color 0.2s ease;
 }
 
-.experience:hover .addAchBtn,
-.experience:focus-within .addAchBtn {
+.achHeadingLastCharWrap:hover .addAchBtn,
+.achHeadingLastCharWrap:focus-within .addAchBtn {
   opacity: 1;
   pointer-events: auto;
 }
@@ -408,15 +412,15 @@
   #contactPage { padding: 3rem 1.2rem; }
 
   .achTitleRow {
-    display: flex;
     justify-content: center;
-    align-items: baseline;
-    gap: 0.75rem;
   }
 
-  /* Always visible on mobile */
+  /* Always visible on mobile (only rendered when admin is unlocked) */
   .addAchBtn {
-    flex-shrink: 0;
+    position: static;
+    padding: 0;
+    margin-left: 0.65rem;
+    vertical-align: baseline;
     opacity: 1;
     pointer-events: auto;
   }

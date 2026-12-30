@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "./index.css";
 import { isFirebaseConfigured } from "../../firebase/config";
+import { useAdmin } from "../../context/AdminContext";
 import {
   addPortfolioDoc,
   deletePortfolioDoc,
@@ -38,6 +39,7 @@ const DEFAULT_EXPERIENCES = [
 
 const Experience = () => {
   const SECRET_KEY = process.env.REACT_APP_SECRET_KEY;
+  const { isAdmin } = useAdmin();
 
   const [experiences, setExperiences] = useState(() => {
     if (isFirebaseConfigured) return DEFAULT_EXPERIENCES;
@@ -247,14 +249,21 @@ const Experience = () => {
     <section className="experienceSection" id="experience">
       {/* Header */}
       <div className="expTitleRow">
-        <h2 className="experienceTitle">Experience</h2>
-        <button
-          className="addExpBtn"
-          onClick={handleOpenAdd}
-          title="Add new experience"
-        >
-          + Add Experience
-        </button>
+        <h2 className="experienceTitle">
+          Experienc
+          <span className="expHeadingLastCharWrap">
+            e
+            {isAdmin && (
+              <button
+                className="addExpBtn"
+                onClick={handleOpenAdd}
+                title="Add new experience"
+              >
+                + Add Experience
+              </button>
+            )}
+          </span>
+        </h2>
       </div>
       <p className="experienceIntro">
         My professional journey — internships and work experience.
@@ -294,21 +303,23 @@ const Experience = () => {
                   </div>
                 )}
 
-                {/* Admin action tray (hover-reveal) */}
-                <div className="expActionTray">
-                  <button
-                    className="expActionBtn"
-                    onClick={() => handleOpenEdit(index)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="expActionBtn"
-                    onClick={() => handleOpenDelete(index)}
-                  >
-                    Delete
-                  </button>
-                </div>
+                {/* Admin action tray (hover-reveal, admin only) */}
+                {isAdmin && (
+                  <div className="expActionTray">
+                    <button
+                      className="expActionBtn"
+                      onClick={() => handleOpenEdit(index)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="expActionBtn"
+                      onClick={() => handleOpenDelete(index)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ))

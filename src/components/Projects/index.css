@@ -18,17 +18,13 @@
 
 /* ── Section title row (Projects h2 + Add Category btn) ── */
 .sectionTitleRow {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: baseline;
-  gap: 1rem;
+  display: flex;
+  justify-content: center;
   width: 100%;
   margin-bottom: 0.6rem;
 }
 
 .projectsTitle {
-  grid-column: 2;
-  justify-self: center;
   font-size: clamp(1.9rem, 4vw, 3rem);
   line-height: 1.15;
   color: var(--primary-orange);
@@ -36,10 +32,17 @@
   font-weight: 700;
 }
 
-/* "+ Add Category" — hover-reveal button (exact Edit/Delete style) */
+/* Last-letter secret hover trigger (admin button only renders when unlocked) */
+.projHeadingLastCharWrap {
+  position: relative;
+  display: inline-block;
+}
+
+/* "+ Add Category" — revealed only when hovering the last letter (exact Edit/Delete style) */
 .addCategoryBtn {
-  grid-column: 3;
-  justify-self: end;
+  position: absolute;
+  left: 100%;
+  bottom: 0.22em;
   background: transparent;
   color: #888888;
   border: none;
@@ -47,8 +50,9 @@
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.2;
+  letter-spacing: normal;
   cursor: pointer;
-  padding: 0;
+  padding: 0.3rem 0 0.3rem 0.75rem;
   margin: 0;
   text-decoration: underline;
   text-decoration-color: transparent;
@@ -56,11 +60,11 @@
   opacity: 0;
   pointer-events: none;
   white-space: nowrap;
-  transition: opacity 0.25s ease-in-out, color 0.2s ease, text-decoration-color 0.2s ease;
+  transition: opacity 0.2s ease, color 0.2s ease, text-decoration-color 0.2s ease;
 }
 
-.projectsSection:hover .addCategoryBtn,
-.projectsSection:focus-within .addCategoryBtn {
+.projHeadingLastCharWrap:hover .addCategoryBtn,
+.projHeadingLastCharWrap:focus-within .addCategoryBtn {
   opacity: 1;
   pointer-events: auto;
 }
@@ -477,19 +481,19 @@
   }
 
   .sectionTitleRow {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 0.75rem;
+    justify-content: center;
   }
 
   .projectsTitle {
     font-size: clamp(1.6rem, 5.5vw, 2.3rem);
-    text-align: left;
+    text-align: center;
   }
 
   .addCategoryBtn {
-    flex-shrink: 0;
+    position: static;
+    padding: 0;
+    margin-left: 0.65rem;
+    vertical-align: baseline;
     opacity: 1;
     pointer-events: auto;
   }

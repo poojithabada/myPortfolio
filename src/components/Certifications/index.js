@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './index.css';
 import { isFirebaseConfigured } from '../../firebase/config';
+import { useAdmin } from '../../context/AdminContext';
 import {
   addPortfolioDoc,
   deletePortfolioDoc,
@@ -56,6 +57,7 @@ const resolveCertImage = (cert) =>
 
 const Certifications = () => {
   const SECRET_KEY = process.env.REACT_APP_SECRET_KEY;
+  const { isAdmin } = useAdmin();
   const fileInputRef = useRef(null);
 
   const [certs, setCerts] = useState(() => {
@@ -222,12 +224,14 @@ const Certifications = () => {
 
   return (
     <section id="works">
-      {/* Title row with Add Certificate button */}
+      {/* Title row with Add Certificate button (admin only) */}
       <div className="worksTitleRow">
         <h2 className="worksTitle">Certifications</h2>
-        <button className="addCertBtn" onClick={handleOpenAdd} title="Add a certificate">
-          + Add Certificate
-        </button>
+        {isAdmin && (
+          <button className="addCertBtn" onClick={handleOpenAdd} title="Add a certificate">
+            + Add Certificate
+          </button>
+        )}
       </div>
 
       <span className="worksDesc">

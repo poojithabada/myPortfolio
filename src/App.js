@@ -6,18 +6,21 @@ import Experience from "./components/Experience";
 import Projects from "./components/Projects";
 import Certifications from "./components/Certifications";
 import Contactme from "./components/Contact";
+import { AdminProvider } from "./context/AdminContext";
 
 function App() {
   return (
-    <div className="App">
-      <Navbar />
-      <Intro />
-      <Skills />
-      <Experience />
-      <Projects />
-      <Certifications />
-      <Contactme />
-    </div>
+    <AdminProvider>
+      <div className="App">
+        <Navbar />
+        <Intro />
+        <Skills />
+        <Experience />
+        <Projects />
+        <Certifications />
+        <Contactme />
+      </div>
+    </AdminProvider>
   );
 }
 

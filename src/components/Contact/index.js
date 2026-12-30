@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './index.css';
 import emailjs from '@emailjs/browser';
 import { isFirebaseConfigured } from '../../firebase/config';
+import { useAdmin } from '../../context/AdminContext';
 import {
   addPortfolioDoc,
   deletePortfolioDoc,
@@ -42,6 +43,7 @@ const resolveAchImage = (item) =>
 
 const Contact = () => {
   const SECRET_KEY   = process.env.REACT_APP_SECRET_KEY;
+  const { isAdmin }  = useAdmin();
   const form         = useRef();
   const fileInputRef = useRef(null);
 
@@ -208,10 +210,17 @@ const Contact = () => {
       {/* ── MY ACHIEVEMENTS ── */}
       <div className="experience">
         <div className="achTitleRow">
-          <h1 className="ContactPageTitle">My Achievements</h1>
-          <button className="addAchBtn" onClick={openAddAch} title="Add an achievement">
-            + Add Achievement
-          </button>
+          <h1 className="ContactPageTitle">
+            My Achievement
+            <span className="achHeadingLastCharWrap">
+              s
+              {isAdmin && (
+                <button className="addAchBtn" onClick={openAddAch} title="Add an achievement">
+                  + Add Achievement
+                </button>
+              )}
+            </span>
+          </h1>
         </div>
         <p className="contactPageDesc">
           I attended hands-on workshops on Generative AI, Data Analytics, and Cyber Security,
