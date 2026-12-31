@@ -14,12 +14,16 @@ import {
   deleteObject,
   getDownloadURL,
   ref,
-  uploadBytes,
+  uploadBytesResumable,
 } from "firebase/storage";
 import { db, isFirebaseConfigured, storage } from "./config";
 
 const SEED_META_COLLECTION = "portfolioMeta";
 const SEED_META_DOC = "seedStatus";
+const MAX_FIRESTORE_IMAGE_LENGTH = 850000;
+const STORAGE_STALL_TIMEOUT_MS = 5000;
+
+let storageUnavailable = false;
 
 /**
  * Load an array from localStorage and, once per `seedVersion`, merge any missing
@@ -162,6 +166,8 @@ export function compressImageToDataUrl(file, maxWidth = 900, quality = 0.72) {
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const dataUrl = canvas.toDataURL("image/jpeg", quality);
         resolve(dataUrl);
@@ -172,21 +178,77 @@ export function compressImageToDataUrl(file, maxWidth = 900, quality = 0.72) {
   });
 }
 
+function uploadWithStallTimeout(fileRef, file, stallMs = STORAGE_STALL_TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    const uploadTask = uploadBytesResumable(fileRef, file);
+    let lastBytes = 0;
+    let settled = false;
+    let timer = null;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimer();
+      reject(err);
+    };
+
+    const resetTimer = () => {
+      clearTimer();
+      timer = setTimeout(() => {
+        if (settled) return;
+        uploadTask.cancel();
+        fail(
+          new Error(
+            "Firebase Storage upload stalled (bucket may be disabled or blocked by CORS)."
+          )
+        );
+      }, stallMs);
+    };
+
+    resetTimer();
+
+    uploadTask.on(
+      "state_changed",
+      (snapshot) => {
+        if (snapshot.bytesTransferred > lastBytes) {
+          lastBytes = snapshot.bytesTransferred;
+          resetTimer();
+        }
+      },
+      (error) => fail(error),
+      () => {
+        if (settled) return;
+        settled = true;
+        clearTimer();
+        resolve(uploadTask.snapshot);
+      }
+    );
+  });
+}
+
 /**
  * Upload an image file to Firebase Storage and return { image, storagePath }.
- * If Firebase Storage is unavailable (e.g. Spark plan without a bucket),
- * falls back to a compressed JPEG data URL stored directly in the item's doc.
+ * If Firebase Storage is unavailable (e.g. Spark plan without a bucket or CORS error),
+ * fails fast and falls back to a compressed JPEG data URL stored directly in the item's doc.
  */
 export async function uploadPortfolioImage(file, folder) {
-  if (isFirebaseConfigured && storage) {
+  if (isFirebaseConfigured && storage && !storageUnavailable) {
     try {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const storagePath = `${folder}/${Date.now()}_${safeName}`;
       const fileRef = ref(storage, storagePath);
-      await uploadBytes(fileRef, file);
+      await uploadWithStallTimeout(fileRef, file);
       const image = await getDownloadURL(fileRef);
       return { image, storagePath };
     } catch (error) {
+      storageUnavailable = true;
       console.warn(
         `Firebase Storage upload failed for "${folder}", falling back to compressed image:`,
         error.message
@@ -194,17 +256,27 @@ export async function uploadPortfolioImage(file, folder) {
     }
   }
 
-  const image = await compressImageToDataUrl(file);
-  if (image.length > 900000) {
-    throw new Error(
-      "Image is too large even after compression. Please choose a smaller image or enable Firebase Storage."
-    );
+  const attempts = [
+    { maxWidth: 900, quality: 0.72 },
+    { maxWidth: 720, quality: 0.62 },
+    { maxWidth: 560, quality: 0.5 },
+  ];
+
+  let image = "";
+  for (const { maxWidth, quality } of attempts) {
+    image = await compressImageToDataUrl(file, maxWidth, quality);
+    if (image.length <= MAX_FIRESTORE_IMAGE_LENGTH) {
+      return { image, storagePath: "" };
+    }
   }
-  return { image, storagePath: "" };
+
+  throw new Error(
+    "Image is too large even after compression. Please choose a smaller image or enable Firebase Storage."
+  );
 }
 
 export async function deletePortfolioImage(storagePath) {
-  if (!isFirebaseConfigured || !storage || !storagePath) return;
+  if (!isFirebaseConfigured || !storage || !storagePath || storageUnavailable) return;
   try {
     await deleteObject(ref(storage, storagePath));
   } catch (error) {

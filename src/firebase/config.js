@@ -23,6 +23,10 @@ if (isFirebaseConfigured) {
   db = getFirestore(app);
   if (firebaseConfig.storageBucket) {
     storage = getStorage(app);
+    // Fail fast so portfolioService falls back to compressed Firestore images
+    // instead of retrying for minutes when Storage is disabled or blocked.
+    storage.maxUploadRetryTime = 5000;
+    storage.maxOperationRetryTime = 5000;
   }
 } else {
   console.info(
