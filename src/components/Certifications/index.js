@@ -176,9 +176,9 @@ const Certifications = () => {
           selectedFile,
           COLLECTION_NAME
         );
-        const maxOrder = certs.reduce(
-          (max, item) => Math.max(max, item.order ?? -1),
-          -1
+        const minOrder = certs.reduce(
+          (min, item) => Math.min(min, item.order ?? 0),
+          0
         );
         await addPortfolioDoc(COLLECTION_NAME, {
           name: certForm.name.trim() || "Certificate",
@@ -186,7 +186,7 @@ const Certifications = () => {
           storagePath,
           link: certForm.link.trim() || "#",
           isAsset: false,
-          order: maxOrder + 1,
+          order: minOrder - 1,
         });
         closeAndReset();
       } catch (err) {
@@ -203,7 +203,7 @@ const Certifications = () => {
       link:    certForm.link.trim() || "#",
       isAsset: false,
     };
-    setCerts(prev => [...prev, newCert]);
+    setCerts(prev => [newCert, ...prev]);
     closeAndReset();
   };
 

@@ -342,7 +342,7 @@ const Projects = () => {
         ? targetGroup.projects.map((p, idx) =>
             idx === activeProjectIndex ? formattedProjectData : p
           )
-        : [...targetGroup.projects, formattedProjectData];
+        : [formattedProjectData, ...targetGroup.projects];
 
     if (isFirebaseConfigured && targetGroup?.id) {
       setIsSaving(true);
@@ -376,14 +376,14 @@ const Projects = () => {
     if (isFirebaseConfigured) {
       setIsSaving(true);
       try {
-        const maxOrder = categorizedProjects.reduce(
-          (max, item) => Math.max(max, item.order ?? -1),
-          -1
+        const minOrder = categorizedProjects.reduce(
+          (min, item) => Math.min(min, item.order ?? 0),
+          0
         );
         await addPortfolioDoc(COLLECTION_NAME, {
           category: trimmed,
           projects: [],
-          order: maxOrder + 1,
+          order: minOrder - 1,
         });
         closeAndResetModal();
       } catch (err) {
@@ -395,8 +395,8 @@ const Projects = () => {
     }
 
     setCategorizedProjects((prev) => [
-      ...prev,
       { category: trimmed, projects: [] },
+      ...prev,
     ]);
     closeAndResetModal();
   };

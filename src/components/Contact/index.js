@@ -158,9 +158,9 @@ const Contact = () => {
           selectedFile,
           COLLECTION_NAME
         );
-        const maxOrder = achievements.reduce(
-          (max, item) => Math.max(max, item.order ?? -1),
-          -1
+        const minOrder = achievements.reduce(
+          (min, item) => Math.min(min, item.order ?? 0),
+          0
         );
         await addPortfolioDoc(COLLECTION_NAME, {
           name: achForm.name.trim() || "Achievement",
@@ -168,7 +168,7 @@ const Contact = () => {
           storagePath,
           link: achForm.link.trim() || "#",
           isAsset: false,
-          order: maxOrder + 1,
+          order: minOrder - 1,
         });
         closeAchModal();
       } catch (err) {
@@ -179,12 +179,12 @@ const Contact = () => {
       return;
     }
 
-    setAchievements(prev => [...prev, {
+    setAchievements(prev => [{
       name:    achForm.name.trim() || "Achievement",
       image:   achForm.image,
       link:    achForm.link.trim() || "#",
       isAsset: false,
-    }]);
+    }, ...prev]);
     closeAchModal();
   };
 
