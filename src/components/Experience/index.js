@@ -350,8 +350,16 @@ const Experience = () => {
                   required
                   className="expModalInput"
                 />
-                <button type="submit" className="expModalSubmitBtn">
-                  {modalAction === "delete" ? "Confirm Delete" : "Verify Identity"}
+                <button
+                  type="submit"
+                  className="expModalSubmitBtn"
+                  disabled={isSaving}
+                >
+                  {isSaving && modalAction === "delete"
+                    ? "Deleting..."
+                    : modalAction === "delete"
+                    ? "Confirm Delete"
+                    : "Verify Identity"}
                 </button>
               </form>
             ) : (

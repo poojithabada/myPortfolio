@@ -409,6 +409,11 @@
   background: #e65c00;
 }
 
+.expModalSubmitBtn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 /* ========================================
    RESPONSIVE
 ======================================== */

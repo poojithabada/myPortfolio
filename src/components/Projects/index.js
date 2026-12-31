@@ -567,8 +567,16 @@ const Projects = () => {
                   required 
                   className="modalInput"
                 />
-                <button type="submit" className="modalSubmitBtn">
-                  {(modalAction === "delete" || modalAction === "deleteCategory") ? "Confirm Delete" : "Verify Identity"}
+                <button
+                  type="submit"
+                  className="modalSubmitBtn"
+                  disabled={isSaving}
+                >
+                  {isSaving && (modalAction === "delete" || modalAction === "deleteCategory")
+                    ? "Deleting..."
+                    : (modalAction === "delete" || modalAction === "deleteCategory")
+                    ? "Confirm Delete"
+                    : "Verify Identity"}
                 </button>
               </form>
             ) : modalAction === "addCategory" ? (

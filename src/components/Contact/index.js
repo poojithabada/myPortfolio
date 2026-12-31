@@ -106,6 +106,12 @@ const Contact = () => {
   /* ── Achievement handlers ──────────────────────────── */
   const openAddAch = () => { setAchModalAction("add"); setAchModalOpen(true); };
 
+  const openDeleteAch = (index) => {
+    setAchModalAction("delete");
+    setAchActiveIdx(index);
+    setAchModalOpen(true);
+  };
+
   const verifyAchKey = (e) => {
     e.preventDefault();
     if (achKey === SECRET_KEY) {
@@ -202,6 +208,7 @@ const Contact = () => {
 
   const achNeedsKey = !achAuthorized && (achModalAction === "add" || achModalAction === "delete");
   const visibleAch  = showAllAch ? achievements : achievements.slice(0, 4);
+  const activeAch   = achActiveIdx !== null ? achievements[achActiveIdx] : null;
 
   /* ── Render ───────────────────────────────────────── */
   return (
@@ -230,17 +237,47 @@ const Contact = () => {
         </p>
 
         <div className="experienceImgs">
-          {visibleAch.map((item, index) => (
-            <div className="experienceContainer" key={item.id || index}>
-              <img src={resolveAchImage(item)} alt={item.name || `achievement-${index}`} className="experienceImg" />
-              {item.link && item.link !== "#" && (
-                <a href={item.link} target="_blank" rel="noopener noreferrer" className="experienceLinkIcon">
-                  🔗
-                </a>
-              )}
-
-            </div>
-          ))}
+          {achievements.length === 0 ? (
+            <p className="noAchText">No achievements added yet.</p>
+          ) : (
+            visibleAch.map((item, index) => (
+              <div className="experienceContainer" key={item.id || index}>
+                <img src={resolveAchImage(item)} alt={item.name || `achievement-${index}`} className="experienceImg" />
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className="achDeleteBtn"
+                    onClick={() => openDeleteAch(index)}
+                    title={`Delete ${item.name || "achievement"}`}
+                    aria-label={`Delete ${item.name || "achievement"}`}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                      <path d="M10 11v6" />
+                      <path d="M14 11v6" />
+                      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                    </svg>
+                  </button>
+                )}
+                {item.link && item.link !== "#" && (
+                  <a href={item.link} target="_blank" rel="noopener noreferrer" className="experienceLinkIcon">
+                    🔗
+                  </a>
+                )}
+              </div>
+            ))
+          )}
         </div>
 
         {achievements.length > 4 && (
@@ -287,17 +324,34 @@ const Contact = () => {
             {achNeedsKey ? (
               <form onSubmit={verifyAchKey} className="achModalForm">
                 <h3>Admin Verification Required</h3>
-                <p>Enter your secret key to <strong>{achModalAction}</strong> this achievement.</p>
+                <p>
+                  Enter your secret key to <strong>{achModalAction}</strong>{" "}
+                  {achModalAction === "delete" && activeAch?.name ? (
+                    <><strong>"{activeAch.name}"</strong></>
+                  ) : (
+                    "this achievement"
+                  )}
+                  .
+                </p>
                 <input
                   type="password"
                   placeholder="Secret Key"
                   value={achKey}
                   onChange={e => setAchKey(e.target.value)}
                   required
+                  autoFocus
                   className="achModalInput"
                 />
-                <button type="submit" className="achModalSubmitBtn">
-                  {achModalAction === "delete" ? "Confirm Delete" : "Verify Identity"}
+                <button
+                  type="submit"
+                  className="achModalSubmitBtn"
+                  disabled={isSaving}
+                >
+                  {isSaving && achModalAction === "delete"
+                    ? "Deleting..."
+                    : achModalAction === "delete"
+                    ? "Confirm Delete"
+                    : "Verify Identity"}
                 </button>
               </form>
             ) : (

@@ -129,8 +129,47 @@
   z-index: 1;
 }
 
-.certificateContainer:hover .linkIcon {
+.certificateContainer:hover .linkIcon,
+.certificateContainer:focus-within .linkIcon {
   opacity: 1;
+}
+
+/* Delete button (admin only, top-right) */
+.certDeleteBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(20, 20, 20, 0.78);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  z-index: 2;
+  transition: opacity 0.25s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.certificateContainer:hover .certDeleteBtn,
+.certificateContainer:focus-within .certDeleteBtn {
+  opacity: 1;
+}
+
+.certDeleteBtn:hover {
+  background: #e74c3c;
+  border-color: #e74c3c;
+  transform: scale(1.06);
+}
+
+.noCertsText {
+  color: rgba(255, 255, 255, 0.4);
+  font-style: italic;
+  font-size: 1rem;
+  margin: 1rem 0;
 }
 
 /* ── See more button ── */
@@ -302,6 +341,11 @@
   background: #e65c00;
 }
 
+.certModalSubmitBtn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 /* =============================================
    RESPONSIVE
 ============================================= */
@@ -326,6 +370,10 @@
     flex-shrink: 0;
     opacity: 1;
     pointer-events: auto;
+  }
+
+  .certDeleteBtn {
+    opacity: 1;
   }
 
   .worksImg {

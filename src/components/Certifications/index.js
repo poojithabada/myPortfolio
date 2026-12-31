@@ -116,6 +116,12 @@ const Certifications = () => {
     setIsModalOpen(true);
   };
 
+  const handleOpenDelete = (index) => {
+    setModalAction("delete");
+    setActiveIndex(index);
+    setIsModalOpen(true);
+  };
+
   const handleVerifyKey = (e) => {
     e.preventDefault();
     if (enteredKey === SECRET_KEY) {
@@ -221,6 +227,7 @@ const Certifications = () => {
 
   const needsKey = !isAuthorized && (modalAction === "add" || modalAction === "delete");
   const visibleCerts = showAll ? certs : certs.slice(0, 6);
+  const activeCert = activeIndex !== null ? certs[activeIndex] : null;
 
   return (
     <section id="works">
@@ -241,31 +248,63 @@ const Certifications = () => {
       </span>
 
       <div className="worksImgs">
-        {visibleCerts.map((cert, index) => (
-          <div className="certificateContainer" key={cert.id || index}>
-            <img
-              src={resolveCertImage(cert)}
-              alt={cert.name || `certificate-${index}`}
-              className="worksImg"
-            />
-            {cert.link && cert.link !== "#" && (
-              <a
-                href={cert.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="linkIcon"
-              >
-                🔗
-              </a>
-            )}
-
-          </div>
-        ))}
+        {certs.length === 0 ? (
+          <p className="noCertsText">No certifications added yet.</p>
+        ) : (
+          visibleCerts.map((cert, index) => (
+            <div className="certificateContainer" key={cert.id || index}>
+              <img
+                src={resolveCertImage(cert)}
+                alt={cert.name || `certificate-${index}`}
+                className="worksImg"
+              />
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="certDeleteBtn"
+                  onClick={() => handleOpenDelete(index)}
+                  title={`Delete ${cert.name || "certificate"}`}
+                  aria-label={`Delete ${cert.name || "certificate"}`}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                  </svg>
+                </button>
+              )}
+              {cert.link && cert.link !== "#" && (
+                <a
+                  href={cert.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="linkIcon"
+                >
+                  🔗
+                </a>
+              )}
+            </div>
+          ))
+        )}
       </div>
 
-      <button className="workBtn" onClick={() => setShowAll(p => !p)}>
-        {showAll ? "Show less" : "See more"}
-      </button>
+      {certs.length > 6 && (
+        <button className="workBtn" onClick={() => setShowAll(p => !p)}>
+          {showAll ? "Show less" : "See more"}
+        </button>
+      )}
 
       {/* ── MODAL ── */}
       {isModalOpen && (
@@ -277,17 +316,34 @@ const Certifications = () => {
             {needsKey ? (
               <form onSubmit={handleVerifyKey} className="certModalForm">
                 <h3>Admin Verification Required</h3>
-                <p>Enter your secret key to <strong>{modalAction}</strong> this certificate.</p>
+                <p>
+                  Enter your secret key to <strong>{modalAction}</strong>{" "}
+                  {modalAction === "delete" && activeCert?.name ? (
+                    <><strong>"{activeCert.name}"</strong></>
+                  ) : (
+                    "this certificate"
+                  )}
+                  .
+                </p>
                 <input
                   type="password"
                   placeholder="Secret Key"
                   value={enteredKey}
                   onChange={e => setEnteredKey(e.target.value)}
                   required
+                  autoFocus
                   className="certModalInput"
                 />
-                <button type="submit" className="certModalSubmitBtn">
-                  {modalAction === "delete" ? "Confirm Delete" : "Verify Identity"}
+                <button
+                  type="submit"
+                  className="certModalSubmitBtn"
+                  disabled={isSaving}
+                >
+                  {isSaving && modalAction === "delete"
+                    ? "Deleting..."
+                    : modalAction === "delete"
+                    ? "Confirm Delete"
+                    : "Verify Identity"}
                 </button>
               </form>
             ) : (

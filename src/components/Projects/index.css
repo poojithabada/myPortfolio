@@ -441,6 +441,11 @@
   background: var(--primary-orange-hover);
 }
 
+.modalSubmitBtn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 /* ========================================
    VIEW MORE BUTTON
 ======================================== */
