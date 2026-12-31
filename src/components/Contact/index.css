@@ -91,36 +91,35 @@
 
 /* Achievement image grid */
 .experienceImgs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   width: 100%;
+  align-items: stretch;
 }
 
 .experienceContainer {
   position: relative;
+  width: 100%;
+  aspect-ratio: 1.414 / 1;
   border-radius: 8px;
   overflow: hidden;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px solid transparent;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
 
 .experienceContainer:hover {
   transform: translateY(-4px);
+  border-color: #ff6f00;
   box-shadow: 0 8px 24px rgba(255, 111, 0, 0.2);
 }
 
 .experienceImg {
-  object-fit: cover;
-  height: 15rem;
-  border-radius: 8px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   display: block;
-  border: 2px solid transparent;
-  transition: border-color 0.3s ease;
-}
-
-.experienceImg:hover {
-  border-color: #ff6f00;
 }
 
 .experienceLinkIcon {
@@ -483,15 +482,13 @@
     text-align: center;
   }
   .contactPageDesc  { font-size: 0.95rem; }
-  .experienceImg    { height: 12rem; }
   .contactForm      { width: 100%; }
 }
 
 @media screen and (max-width: 480px) {
   .ContactPageTitle { font-size: 1.9rem; }
 
-  .experienceImg {
-    width: 90vw;
-    height: auto;
+  .experienceImgs {
+    grid-template-columns: 1fr;
   }
 }

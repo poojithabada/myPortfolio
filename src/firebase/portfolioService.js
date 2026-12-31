@@ -24,6 +24,8 @@ const MAX_FIRESTORE_IMAGE_LENGTH = 850000;
 const STORAGE_STALL_TIMEOUT_MS = 5000;
 
 let storageUnavailable = false;
+const seededOrPending = new Set();
+let offlineNoticeShown = false;
 
 /**
  * Load an array from localStorage and, once per `seedVersion`, merge any missing
@@ -108,6 +110,10 @@ export async function seedCollectionIfNeeded(
   defaultItems
 ) {
   if (!isFirebaseConfigured || !db || !defaultItems.length) return;
+  if (seededOrPending.has(sectionKey)) return;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+  seededOrPending.add(sectionKey);
 
   try {
     const metaRef = doc(db, SEED_META_COLLECTION, SEED_META_DOC);
@@ -129,6 +135,19 @@ export async function seedCollectionIfNeeded(
       await setDoc(metaRef, { [sectionKey]: true }, { merge: true });
     }
   } catch (error) {
+    const isOffline =
+      error?.code === "unavailable" ||
+      /client is offline/i.test(error?.message || "");
+    if (isOffline) {
+      seededOrPending.delete(sectionKey);
+      if (!offlineNoticeShown) {
+        offlineNoticeShown = true;
+        console.info(
+          "Firestore appears offline (check internet, firewall/ad-blocker, or that Firestore Database is created in Firebase Console). Using default portfolio data until connected."
+        );
+      }
+      return;
+    }
     console.warn(`Could not seed "${collectionName}":`, error.message);
   }
 }

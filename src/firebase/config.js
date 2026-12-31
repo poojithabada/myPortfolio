@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
@@ -15,13 +15,19 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId
 );
 
+const isStorageEnabled =
+  process.env.REACT_APP_ENABLE_STORAGE === "true" &&
+  Boolean(firebaseConfig.storageBucket);
+
 let db = null;
 let storage = null;
 
 if (isFirebaseConfigured) {
   const app = initializeApp(firebaseConfig);
-  db = getFirestore(app);
-  if (firebaseConfig.storageBucket) {
+  db = initializeFirestore(app, {
+    experimentalAutoDetectLongPolling: true,
+  });
+  if (isStorageEnabled) {
     storage = getStorage(app);
     // Fail fast so portfolioService falls back to compressed Firestore images
     // instead of retrying for minutes when Storage is disabled or blocked.
